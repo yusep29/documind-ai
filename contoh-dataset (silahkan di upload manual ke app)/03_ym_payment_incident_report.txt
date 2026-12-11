@@ -1,0 +1,45 @@
+YM-PAYMENT — INCIDENT REPORT
+Dokumen simulasi | Seluruh data dan kejadian bersifat fiktif
+
+INCIDENT ID: INC-2026-1210-01
+JUDUL: Peningkatan timeout transaksi QRIS pada integrasi SW-A
+TANGGAL: 10 Desember 2026
+WAKTU: 09:10–09:42 WIB
+SEVERITY: SEV-2
+STATUS: RESOLVED
+
+1. RINGKASAN
+Pada 10 Desember 2026, YM-Payment mengalami peningkatan latency dan timeout pada jalur integrasi mitra switching SW-A. Sebagian transaksi QRIS tertahan pada status PENDING karena Switching Adapter tidak menerima respons tepat waktu. Error yang tercatat adalah SW-408. Timeout tidak otomatis berarti transaksi gagal; hasil akhir harus dipastikan melalui inquiry.
+
+2. DAMPAK
+Dalam cohort 30 transaksi yang dirujuk pada laporan ini, 12 transaksi mengalami SW-408. Dari 12 transaksi tersebut, 7 kemudian terkonfirmasi SUCCESS, 3 dipastikan FAILED, dan 2 masih berstatus PENDING pada saat laporan awal dibuat. Detail setiap transaksi tersedia pada file 04_ym_payment_transaction_data.csv.
+
+3. KRONOLOGI
+09:10 WIB — Alarm latency Switching Adapter melewati 2.000 ms.
+09:14 WIB — Tim on-call menerima notifikasi kenaikan SW-408.
+09:18 WIB — Investigasi menemukan kenaikan waktu respons dari endpoint SW-A.
+09:23 WIB — Tim menerapkan circuit breaker sementara dan membatasi retry otomatis.
+09:30 WIB — Inquiry dilakukan untuk transaksi PENDING guna memastikan hasil akhir.
+09:42 WIB — Latency mulai normal dan insiden dinyatakan terkendali.
+
+4. ANALISIS PENYEBAB
+Penyebab utama dalam skenario simulasi adalah perlambatan respons upstream dari SW-A. Retry terlalu agresif berpotensi menambah beban. Timeout di sisi YM-Payment hanya menunjukkan respons tidak diterima dalam batas waktu, bukan bukti transaksi gagal di sisi mitra.
+
+5. TINDAKAN MITIGASI
+- Mengurangi retry otomatis untuk SW-408.
+- Mengaktifkan circuit breaker sementara pada jalur SW-A.
+- Menjalankan inquiry untuk transaksi PENDING.
+- Mengirim ulang callback untuk transaksi SUCCESS yang callback sebelumnya gagal.
+- Memantau latency, error rate, dan jumlah transaksi PENDING.
+
+6. TINDAKAN PENCEGAHAN
+- Menambahkan dashboard latency per mitra switching.
+- Meninjau timeout dan retry policy.
+- Menambahkan alarm pertumbuhan status PENDING.
+- Melakukan rekonsiliasi berkala untuk transaksi tanpa respons final.
+
+7. REFERENSI DATA
+Reference ID terkait: YMP-20261210-001 sampai YMP-20261210-030.
+Periksa kolom timestamp, switching_partner, status, latency_ms, dan error_code pada CSV.
+
+Catatan: laporan ini merupakan data sintetis untuk demonstrasi RAG, bukan laporan insiden nyata.
